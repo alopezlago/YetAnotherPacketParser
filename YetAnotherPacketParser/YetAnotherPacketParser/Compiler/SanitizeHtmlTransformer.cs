@@ -69,7 +69,8 @@ namespace YetAnotherPacketParser.Compiler
                     .Replace("<", "&lt;", StringComparison.Ordinal)
                     .Replace(">", "&gt;", StringComparison.Ordinal));
 
-            return new TossupNode(node.Number, sanitizedQuestion, sanitizedMetadata);
+            return new TossupNode(
+                node.Number, sanitizedQuestion, sanitizedMetadata, this.SanitizeNotes(node.Notes));
         }
 
         private List<BonusNode> SanitizeBonuses(IEnumerable<BonusNode> bonuses)
@@ -97,13 +98,30 @@ namespace YetAnotherPacketParser.Compiler
                     .Replace(">", "&gt;", StringComparison.Ordinal)) :
                 null;
 
-            return new BonusNode(node.Number, sanitizedLeadin, sanitizedBonusParts, sanitizedMetadata);
+            return new BonusNode(
+                node.Number,
+                sanitizedLeadin,
+                sanitizedBonusParts,
+                sanitizedMetadata,
+                this.SanitizeNotes(node.Notes));
         }
 
         private BonusPartNode SanitizeBonusPart(BonusPartNode node)
         {
             QuestionNode sanitizedQuestion = this.SanitizeQuestion(node.Question);
             return new BonusPartNode(sanitizedQuestion, node.Value, node.DifficultyModifier);
+        }
+
+        private QuestionNotes? SanitizeNotes(QuestionNotes? notes)
+        {
+            if (notes == null)
+            {
+                return null;
+            }
+
+            return new QuestionNotes(
+                notes.ToPlayers == null ? null : this.SanitizeFormattedTexts(notes.ToPlayers),
+                notes.ToModerator == null ? null : this.SanitizeFormattedTexts(notes.ToModerator));
         }
 
         private QuestionNode SanitizeQuestion(QuestionNode node)

@@ -12,11 +12,12 @@ It exists to carry things plain YAPP cannot:
   and their values, neg value, and so on — so a reader doesn't have to set the game up
   by hand each time (1.2),
 - **a hash of the text each anchored question was made from**, so a reader can tell when
-  the canonical text has been edited since and the anchors may no longer fit it (1.3), and
+  the canonical text has been edited since and the anchors may no longer fit it (1.3),
 - **complete `anchored` objects**, so a reader can take a whole question from `anchored`
-  instead of checking it field by field (1.4).
+  instead of checking it field by field (1.4), and
+- **notes to players and moderators** as their own fields (1.5).
 
-Version: **`yapp2/1.4`**.
+Version: **`yapp2/1.5`**.
 
 ## The problem
 
@@ -45,7 +46,7 @@ would have them, and the anchored variants live beside them.
 
 ```json
 {
-  "version": "yapp2/1.4",
+  "version": "yapp2/1.5",
   "name": "Round 1",
   "gameFormat": {
     "displayName": "mACF with powers",
@@ -89,13 +90,13 @@ would have them, and the anchored variants live beside them.
 }
 ```
 
-Everything except `version`, `gameFormat`, `readingOrder` and `anchored` is unchanged
-from YAPP.
+Everything except `version`, `gameFormat`, `readingOrder`, `anchored`, `noteToPlayers` and
+`noteToModerator` is unchanged from YAPP.
 
 ### `version`
 
 A string, `"yapp2/<major>.<minor>"`. Its absence means the file is plain YAPP, and a
-reader must then ignore `anchored`, `readingOrder` and `gameFormat` entirely — a file that omits the
+reader must then ignore every other YAPP2 field entirely — a file that omits the
 marker has not promised that its canonical fields are tag-free, so trusting `anchored`
 there risks rendering a tag the file never declared.
 
@@ -269,6 +270,42 @@ Rules:
 - **A producer that edits the canonical text must update it.** Recompute the hash when
   the anchored text is updated to match, or drop the `anchored` object when it can't be.
 
+### `noteToPlayers` and `noteToModerator`
+
+*Added in 1.5.* Optional strings, on a tossup or a bonus. The note at the start of the
+question that is read to the players, such as "Note to players: description acceptable.",
+and the one that only the moderator should see.
+
+```json
+{
+  "question": "<em>Note to players: description acceptable.</em> This event began when...",
+  "answer": "...",
+  "noteToPlayers": "Note to players: description acceptable."
+}
+```
+
+Rules:
+
+- **The note stays in the canonical text**, at the start of a tossup's `question` or a
+  bonus's `leadin` (and in their `anchored` counterparts). Taking it out would break rule
+  1: an existing reader would never show it.
+- The value is the note as written, label included, without the inline tags. Once the tags
+  are removed from the canonical text, the note is in it character for character.
+- Leave out a field when the question has no such note. They are independent: a question
+  can have either, both, or neither. With both, they can come in either order. One note
+  addressed to both audiences is written to both fields with the same value.
+- `canonicalHash` doesn't cover them, since they repeat canonical text.
+
+A reader that shows the notes separately has to **skip them in the question**, or they
+would appear twice and count toward word positions. Ignoring tags and leading whitespace,
+if the text starts with one of the notes, skip that many characters; then do the same for
+the other. When both fields have the same value there is only one note to skip. If a note
+isn't there, someone has edited the canonical text since, so ignore the field and show the
+text as it is.
+
+A reader that records buzzes by word position should keep in mind that readers that don't
+know these fields count the words in the note.
+
 ### The `<pg>` tag
 
 `<pg>…</pg>` wraps the word(s) a nearby pronunciation guide covers.
@@ -296,7 +333,7 @@ lose nothing but the anchoring.
 
 Emit both forms of every field, then drop the whole `anchored` object if every field came
 out identical. A
-producer with nothing YAPP2 to say — no anchors, no `readingOrder` and no `gameFormat` —
+producer with nothing YAPP2 to say — no anchors, notes, `readingOrder` or `gameFormat` —
 should emit plain YAPP (no `version`) rather than an empty YAPP2 file.
 
 Write `gameFormat` only with the rules the producer actually knows, sort `powers`
@@ -326,12 +363,16 @@ if version starts with "yapp2/":
         for each field:
             use anchored[field] if present (and, for arrays, the same length)
             else use the canonical field
+        for noteToPlayers and noteToModerator, in the order they appear in the text:
+            if the rest of the question (or leadin) starts with the note, ignoring tags:
+                show the note on its own, and skip it in the question
+            else ignore the note
     if readingOrder is present and covers every question exactly once:
         present the questions in that order
     else:
         present all tossups, then all bonuses
 else:
-    read as plain YAPP; ignore anchored, readingOrder and gameFormat
+    read as plain YAPP; ignore every other YAPP2 field
 ```
 
 Because the two forms differ only by `<pg>`, a reader that understands the tag loses
@@ -346,8 +387,9 @@ nothing by always preferring the anchored text.
   `anchored` objects, each with a `canonicalHash` (`Compiler/Json/Yapp2.cs`). It never writes `readingOrder`, since it always reads a document's tossups and then its
   bonuses. It writes `gameFormat` from `-g`/`--gameFormat` on the command line (`acf`, `macf`, `pace`, or a
   JSON file), `?gameFormat=` on the API (the named formats only), or `GameFormat` on `JsonPacketCompilerOptions`,
-  and logs a warning when a power marker isn't in any tossup. It writes plain YAPP when a packet has no anchors
-  and no game format.
+  and logs a warning when a power marker isn't in any tossup. It writes `noteToPlayers` and
+  `noteToModerator` for labeled notes that start a tossup or leadin (`Parser/NoteFinder.cs`). It writes plain YAPP
+  when a packet has no anchors, notes or game format.
 - **QEMS** (producer): `qems2/qsub/yapp_export.py` writes it; `qems2/qsub/packet_set_importer.py`
   reads it back, mapping `<pg>` to QEMS's own `\P` markers. Exported from a set's page
   via "Export Packetized YAPP2 JSON", or from the export options form with
@@ -359,9 +401,9 @@ nothing by always preferring the anchored text.
   MODAQ already plays a packet interlaced — a tossup, then its bonus — so `readingOrder`
   does not change how a game runs there; it is kept so a load/export round trip doesn't
   silently drop it. That repo and QEMS carry copies of this document.
-- `gameFormat` (1.2) and `canonicalHash` (1.3) are new: QEMS doesn't write them, and
-  MODAQ doesn't apply the format or check the hash yet. A reader that follows the version
-  rule above still reads a 1.4 file, ignoring both. QEMS still writes only the anchored
+- `gameFormat` (1.2), `canonicalHash` (1.3) and the note fields (1.5) are new: QEMS doesn't
+  write them, and MODAQ doesn't apply the format, check the hash or use the notes yet. A
+  reader that follows the version rule above still reads a 1.5 file, ignoring all of them. QEMS still writes only the anchored
   fields (the 1.0–1.3 shape); MODAQ falls back field by field, so it reads both shapes. MODAQ's export writes `anchored` back
   out, so once it edits question text it also needs to recompute or drop the hash.
 

@@ -40,6 +40,12 @@ namespace YetAnotherPacketParser.Compiler.Json
                 this.DifficultyModifiers?.Add(partNode.DifficultyModifier);
             }
 
+            if (yapp2Format)
+            {
+                this.NoteToPlayers = JsonTextFormatter.ToStringWithoutTagsOrNull(bonusNode.Notes?.ToPlayers);
+                this.NoteToModerator = JsonTextFormatter.ToStringWithoutTagsOrNull(bonusNode.Notes?.ToModerator);
+            }
+
             this.Anchored = yapp2Format ?
                 JsonAnchoredBonusNode.Create(bonusNode, this.Leadin, parts, answers) :
                 null;
@@ -62,6 +68,17 @@ namespace YetAnotherPacketParser.Compiler.Json
         public ICollection<char?>? DifficultyModifiers { get; }
 
         public string? Metadata { get; }
+
+        /// <summary>
+        /// The yapp2 note to read to the players, or <c>null</c> when this bonus has none or the output isn't yapp2.
+        /// It has no formatting tags, and it's also still at the start of the leadin.
+        /// </summary>
+        public string? NoteToPlayers { get; }
+
+        /// <summary>
+        /// The yapp2 note that's only for the moderator. See <see cref="NoteToPlayers"/>.
+        /// </summary>
+        public string? NoteToModerator { get; }
 
         /// <summary>
         /// The yapp2 anchored fields, or <c>null</c> when this bonus has no pronunciation anchors or the output
