@@ -21,8 +21,8 @@ If you want to output it to an HTML file, set the format to html
 
 `YetAnotherPacketParserCommandLine.exe -i C:\qbsets\packet1.docx -o C:\qbsets\packet1.json -f html`
 
-To write the packet in the yapp2 format - the same JSON, plus a `version` marker and the `anchored` fields saying which
-words a pronunciation guide covers - set the format to yapp2
+To write the packet in the yapp2 format - the same JSON, plus a `version` marker, the `anchored` fields saying which
+words a pronunciation guide covers, and any notes to players and moderators - set the format to yapp2
 
 `YetAnotherPacketParserCommandLine.exe -i C:\qbsets\packet1.docx -o C:\qbsets\packet1.json -f yapp2`
 

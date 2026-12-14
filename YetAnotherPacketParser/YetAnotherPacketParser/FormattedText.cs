@@ -51,6 +51,26 @@ namespace YetAnotherPacketParser
             return new FormattedText(segments);
         }
 
+        public FormattedText Substring(int startIndex, int length)
+        {
+            List<FormattedTextSegment> segments = new List<FormattedTextSegment>();
+            int remainingLength = length;
+            foreach (FormattedTextSegment segment in this.Substring(startIndex).Segments)
+            {
+                if (remainingLength <= 0)
+                {
+                    break;
+                }
+
+                segments.Add(segment.Text.Length <= remainingLength ?
+                    segment :
+                    new FormattedTextSegment(segment.Text.Substring(0, remainingLength), segment));
+                remainingLength -= segment.Text.Length;
+            }
+
+            return new FormattedText(segments);
+        }
+
         public override string ToString()
         {
             return string.Join("; ", this.Segments.Select(t => t.ToString()));

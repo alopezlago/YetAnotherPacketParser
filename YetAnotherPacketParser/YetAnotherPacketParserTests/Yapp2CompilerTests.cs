@@ -28,7 +28,7 @@ namespace YetAnotherPacketParserTests
             {
                 JsonElement root = document.RootElement;
                 Assert.AreEqual(
-                    "yapp2/1.4",
+                    "yapp2/1.5",
                     root.GetProperty("version").GetString(),
                     "Without the version marker a reader has to ignore the anchored fields");
 
@@ -296,7 +296,7 @@ namespace YetAnotherPacketParserTests
                 using (JsonDocument document = JsonDocument.Parse(convertResult.Result.Value))
                 {
                     JsonElement root = document.RootElement;
-                    Assert.AreEqual("yapp2/1.4", root.GetProperty("version").GetString());
+                    Assert.AreEqual("yapp2/1.5", root.GetProperty("version").GetString());
 
                     JsonElement tossup = root.GetProperty("tossups")[0];
                     Assert.AreEqual(
@@ -343,7 +343,7 @@ namespace YetAnotherPacketParserTests
             {
                 JsonElement root = document.RootElement;
                 Assert.AreEqual(
-                    "yapp2/1.4",
+                    "yapp2/1.5",
                     root.GetProperty("version").GetString(),
                     "A game format is something yapp2 has to say, even without anchors");
 

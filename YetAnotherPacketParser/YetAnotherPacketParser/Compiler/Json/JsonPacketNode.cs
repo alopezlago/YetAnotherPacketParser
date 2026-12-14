@@ -38,11 +38,14 @@ namespace YetAnotherPacketParser.Compiler.Json
             this.GameFormat = yapp2Format ? gameFormat?.WithPowersInDescendingOrder() : null;
 
             // Without this marker the packet is plain JSON, and a reader must ignore the yapp2 fields, so it has to
-            // be written whenever they are. A packet with no anchors and no game format has nothing yapp2 to say,
+            // be written whenever they are. A packet with no anchors, notes or game format has nothing yapp2 to say,
             // and the format asks for that to be written as plain JSON rather than as an empty yapp2 packet.
             bool hasAnchors = this.Tossups.Any(tossup => tossup.Anchored != null) ||
                 (this.Bonuses != null && this.Bonuses.Any(bonus => bonus.Anchored != null));
-            this.Version = hasAnchors || this.GameFormat != null ? Yapp2.Version : null;
+            bool hasNotes = this.Tossups.Any(tossup => tossup.NoteToPlayers != null || tossup.NoteToModerator != null) ||
+                (this.Bonuses != null &&
+                    this.Bonuses.Any(bonus => bonus.NoteToPlayers != null || bonus.NoteToModerator != null));
+            this.Version = hasAnchors || hasNotes || this.GameFormat != null ? Yapp2.Version : null;
         }
 
         public string? Version { get; }

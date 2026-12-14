@@ -88,8 +88,12 @@ namespace YetAnotherPacketParser.Parser
         }
 
         private static IResult<FormattedText> GetTextFromLines(
-            LinesEnumerator lines, string context, LineType nextExpectedLineType)
+            LinesEnumerator lines, string context, LineType nextExpectedLineType, out IReadOnlyCollection<int> lineBreaks)
         {
+            // The text of the lines is joined together, so track where each line after the first one starts
+            List<int> lineStarts = new List<int>();
+            lineBreaks = lineStarts;
+
             FormattedText formattedText = lines.Current.Text;
             IEnumerable<FormattedTextSegment> formattedTextSegments = formattedText.Segments;
 
@@ -100,6 +104,7 @@ namespace YetAnotherPacketParser.Parser
 
             // The question number + question stays the same. We should do this in a loop (move next, is answer line, etc.)
             int linesChecked = 0;
+            int textLength = formattedText.UnformattedText.Length;
             bool foundNextToken = false;
             while (lines.MoveNext())
             {
@@ -116,6 +121,8 @@ namespace YetAnotherPacketParser.Parser
 
                 // Keep adding to the question text, since it's not done
                 formattedTextSegments = formattedTextSegments.Concat(lines.Current.Text.Segments);
+                lineStarts.Add(textLength);
+                textLength += lines.Current.Text.UnformattedText.Length;
                 linesChecked++;
             }
 
@@ -365,14 +372,16 @@ namespace YetAnotherPacketParser.Parser
                     lines, Strings.NoTossupQuestionNumberFound(tossupNumber)));
             }
 
-            IResult<QuestionNode> questionResult = ParseQuestion(lines, $"tossup #{tossupNumber}");
+            IResult<QuestionNode> questionResult = ParseQuestion(
+                lines, $"tossup #{tossupNumber}", out IReadOnlyCollection<int> lineBreaks);
             if (!questionResult.Success)
             {
                 return new FailureResult<TossupNode>(questionResult.ErrorMessages);
             }
 
             string? metadata = GetMetadataText(lines);
-            return new SuccessResult<TossupNode>(new TossupNode(questionNumber, questionResult.Value, metadata));
+            QuestionNotes? notes = NoteFinder.Find(questionResult.Value.Question, lineBreaks);
+            return new SuccessResult<TossupNode>(new TossupNode(questionNumber, questionResult.Value, metadata, notes));
         }
 
         private static IResult<BonusNode> ParseBonus(LinesEnumerator lines, int bonusNumber)
@@ -384,7 +393,7 @@ namespace YetAnotherPacketParser.Parser
             }
 
             IResult<FormattedText> leadinResult = GetTextFromLines(
-                lines, $"Bonus leadin (#{bonusNumber})", LineType.BonusPart);
+                lines, $"Bonus leadin (#{bonusNumber})", LineType.BonusPart, out IReadOnlyCollection<int> lineBreaks);
             if (!leadinResult.Success)
             {
                 return new FailureResult<BonusNode>(leadinResult.ErrorMessages);
@@ -398,8 +407,9 @@ namespace YetAnotherPacketParser.Parser
 
             // Metadata is always at the end of all of the bonus parts
             string? metadata = GetMetadataText(lines);
+            QuestionNotes? notes = NoteFinder.Find(leadinResult.Value, lineBreaks);
             return new SuccessResult<BonusNode>(new BonusNode(
-                questionNumber, leadinResult.Value, bonusPartsResult.Value, metadata));
+                questionNumber, leadinResult.Value, bonusPartsResult.Value, metadata, notes));
         }
 
         private static IResult<List<BonusPartNode>> ParseBonusParts(LinesEnumerator lines)
@@ -443,7 +453,7 @@ namespace YetAnotherPacketParser.Parser
             }
 
             int partValue = bonusPartLine.Value;
-            IResult<QuestionNode> questionResult = ParseQuestion(lines, $"bonus part #{bonusPartNumber}");
+            IResult<QuestionNode> questionResult = ParseQuestion(lines, $"bonus part #{bonusPartNumber}", out _);
             if (!questionResult.Success)
             {
                 return new FailureResult<BonusPartNode>(questionResult.ErrorMessages);
@@ -453,9 +463,11 @@ namespace YetAnotherPacketParser.Parser
                 new BonusPartNode(questionResult.Value, partValue, bonusPartLine.DifficultyModifier));
         }
 
-        private static IResult<QuestionNode> ParseQuestion(LinesEnumerator lines, string context)
+        private static IResult<QuestionNode> ParseQuestion(
+            LinesEnumerator lines, string context, out IReadOnlyCollection<int> lineBreaks)
         {
-            IResult<FormattedText> questionResult = GetTextFromLines(lines, context, LineType.Answer);
+            IResult<FormattedText> questionResult = GetTextFromLines(
+                lines, context, LineType.Answer, out lineBreaks);
             if (!questionResult.Success)
             {
                 return new FailureResult<QuestionNode>(questionResult.ErrorMessages);

@@ -14,6 +14,11 @@ namespace YetAnotherPacketParser.Compiler.Json
             return builder.ToString();
         }
 
+        internal static string? ToStringWithoutTagsOrNull(FormattedText? node)
+        {
+            return node == null ? null : ToStringWithoutTags(node);
+        }
+
         internal static string ToStringWithoutTags(FormattedText node)
         {
             return string.Join("", node.Segments.Select(text => text.Text));

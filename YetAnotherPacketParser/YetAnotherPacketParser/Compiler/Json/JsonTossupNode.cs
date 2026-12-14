@@ -20,6 +20,13 @@ namespace YetAnotherPacketParser.Compiler.Json
                 null :
                 JsonTextFormatter.ToStringWithoutTags(node.Question.Answer);
             this.Metadata = node.Metadata;
+
+            if (yapp2Format)
+            {
+                this.NoteToPlayers = JsonTextFormatter.ToStringWithoutTagsOrNull(node.Notes?.ToPlayers);
+                this.NoteToModerator = JsonTextFormatter.ToStringWithoutTagsOrNull(node.Notes?.ToModerator);
+            }
+
             this.Anchored = yapp2Format ?
                 JsonAnchoredTossupNode.Create(node, this.Question, this.Answer) :
                 null;
@@ -32,6 +39,17 @@ namespace YetAnotherPacketParser.Compiler.Json
         public string Answer { get; }
 
         public string? Metadata { get; }
+
+        /// <summary>
+        /// The yapp2 note to read to the players, or <c>null</c> when this tossup has none or the output isn't yapp2.
+        /// It has no formatting tags, and it's also still at the start of the question.
+        /// </summary>
+        public string? NoteToPlayers { get; }
+
+        /// <summary>
+        /// The yapp2 note that's only for the moderator. See <see cref="NoteToPlayers"/>.
+        /// </summary>
+        public string? NoteToModerator { get; }
 
         // We name it _sanitized so the Json property name converter uses the right casing
         public string? Question_sanitized { get; }

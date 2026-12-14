@@ -65,19 +65,21 @@ Note that the method can take in a zip file too, and it will return all of the p
 ## yapp2
 
 yapp2 is a backwards-compatible superset of the JSON YAPP writes. It carries things plain JSON packets cannot: which
-words a pronunciation guide covers, and the rules of the game the packet is written for. Set `Yapp2Format` on
+words a pronunciation guide covers, the notes to players and moderators, and the rules of the game the packet is
+written for. Set `Yapp2Format` on
 `JsonPacketCompilerOptions` (or pass `-f yapp2` on the command line, or `?format=yapp2` to the API) to write it.
 
 The format is specified in [YAPP2_FORMAT.md](YAPP2_FORMAT.md). A yapp2 packet is the same packet, plus
 
-- a top-level `"version": "yapp2/1.4"`,
+- a top-level `"version": "yapp2/1.5"`,
 - an `anchored` object on any question that has an anchor, holding every text field of the question again with `<pg>`
-  tags around the anchored words, and a `canonicalHash` of the plain text it was made from, and
+  tags around the anchored words, and a `canonicalHash` of the plain text it was made from,
+- `noteToPlayers` and `noteToModerator` strings on any tossup or bonus that starts with those notes, and
 - a top-level `gameFormat` object, when you give YAPP one.
 
 ```json
 {
-  "version": "yapp2/1.4",
+  "version": "yapp2/1.5",
   "tossups": [
     {
       "number": 1,
@@ -95,7 +97,7 @@ The format is specified in [YAPP2_FORMAT.md](YAPP2_FORMAT.md). A yapp2 packet is
 
 The canonical fields are byte-for-byte what YAPP writes without yapp2, and the tag only ever appears in `anchored`, so
 a reader that has never heard of yapp2 reads a yapp2 packet correctly and ignores the extra fields. `anchored` is left
-off entirely when a question has no anchors, which is most of them. A packet with no anchors and no game format is
+off entirely when a question has no anchors, which is most of them. A packet with no anchors, notes or game format is
 written as plain JSON, with no `version`, since it has nothing yapp2 to say.
 
 `canonicalHash` is there because packets get edited by hand after they're parsed. If someone fixes a typo in `question`
@@ -118,6 +120,33 @@ power marker `(*)` doesn't count as a guide because it has no letters in it.
 
 In an HTML file, wrap the anchored words in a `<pg>` tag instead. The tag is explicit, so it is an anchor whether or not
 a guide follows it.
+
+### Notes to players and moderators
+
+When a tossup or a bonus leadin starts with a labeled note, YAPP copies it to its own field:
+
+```json
+{
+  "question": "<em>Note to players: description acceptable.</em> This event began when...",
+  "answer": "...",
+  "noteToPlayers": "Note to players: description acceptable."
+}
+```
+
+`noteToModerator` works the same way, and a question can have both. The note **stays in `question`** so that readers
+that don't know these fields still show it. A reader that does use them should skip the note at the start of the
+question; [YAPP2_FORMAT.md](YAPP2_FORMAT.md#notetoplayers-and-notetomoderator) says how.
+
+Labels look like "Note to players:", "Note for the moderator:" or "Player note:", with a colon or dash. "Teams" means
+players, and "reader" means the moderator. "Note to moderators and players:" fills in both fields. The note ends at
+
+- its closing bracket, if it's written like `[Note to players: ...]`,
+- the end of its line, if the question starts on the next one,
+- the end of the italics, if the whole note is italicized, or
+- the end of its first sentence.
+
+A note with no clear end is left in the question without a field. Notes in other places, such as on a line before the
+question number, in a bonus part, or in an answer line, don't get a field either.
 
 ### Game format
 
