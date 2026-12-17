@@ -20,8 +20,10 @@ namespace YetAnotherPacketParser.Compiler
                 {
                     AllowedAtRules = new HashSet<CssRuleType>(),
                     AllowedAttributes = emptySet,
-                    AllowedCssClasses = emptySet,
+                    AllowedClasses = emptySet,
+                    AllowCssCustomProperties = false,
                     AllowedCssProperties = emptySet,
+                    AllowDataAttributes = false,
                     AllowedSchemes = emptySet,
                     AllowedTags = emptySet,
                 }
