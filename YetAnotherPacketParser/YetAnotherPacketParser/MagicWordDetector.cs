@@ -78,7 +78,7 @@ namespace YetAnotherPacketParser
                     // the buffer)
                     if (this.CanSeek || value >= this.peekBuffer.LongLength)
                     {
-                        this.stream.Position = Math.Max(this.peekBuffer.LongLength, this.position);
+                        this.stream.Position = Math.Max(this.peekBuffer.LongLength, value);
                     }
 
                     this.position = value;
@@ -98,7 +98,7 @@ namespace YetAnotherPacketParser
                 }
 
                 int index = offset;
-                for (long i = this.position; i < this.peekBuffer.LongLength; i++)
+                for (long i = this.position; i < this.peekBuffer.LongLength && index < offset + count; i++)
                 {
                     buffer[index] = this.peekBuffer[i];
                     index++;
@@ -173,6 +173,11 @@ namespace YetAnotherPacketParser
 
             public override long Seek(long offset, SeekOrigin origin)
             {
+                if (origin == SeekOrigin.Current && this.position < this.peekBuffer.Length)
+                {
+                    offset = checked(offset - (this.peekBuffer.Length - this.position));
+                }
+
                 long result = this.stream.Seek(offset, origin);
                 this.position = this.stream.Position;
                 if (this.position < this.peekBuffer.Length)
