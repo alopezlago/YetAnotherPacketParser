@@ -34,7 +34,7 @@ namespace YetAnotherPacketParser.Lexer
                 using (WordprocessingDocument document = WordprocessingDocument.Open(
                     stream, isEditable: false, openSettings: DocOpenSettings))
                 {
-                    Body? body = document.MainDocumentPart?.Document.Body;
+                    Body? body = document.MainDocumentPart?.Document?.Body;
                     if (body == null)
                     {
                         IResult<IEnumerable<ILine>> nullBodyLines = new FailureResult<IEnumerable<ILine>>(
