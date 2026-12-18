@@ -102,7 +102,7 @@ namespace YetAnotherPacketParser.Lexer
 
         public static bool TextStartsWithPostQuestionMetadata(string text)
         {
-            return PostQuestionMetadataRegex.Match(text).Success;
+            return PostQuestionMetadataRegex.IsMatch(text);
         }
     }
 }

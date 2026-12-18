@@ -138,7 +138,7 @@ namespace YetAnotherPacketParser
         public static string UnknownLineTypeforAnswer(string context, LineType type)
         {
             return $"Failed to parse {context}. Expected answer line, but found an " +
-                    $"\"{Enum.GetName(typeof(LineType), type)}\" line.";
+                    $"\"{Enum.GetName<LineType>(type)}\" line.";
         }
     }
 }
